@@ -9,13 +9,13 @@ import AVFoundation
 import Combine
 import Defaults
 import KeyboardShortcuts
+import LaunchAtLogin
 import Sparkle
 import SwiftUI
 
 @main
 struct DynamicNotchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @Default(.menubarIcon) var showMenuBarIcon
     @Environment(\.openWindow) var openWindow
 
     private let sparkleUpdaterDelegate: BoringSparkleUpdaterDelegate
@@ -27,29 +27,26 @@ struct DynamicNotchApp: App {
         updaterController = SPUStandardUpdaterController(
             startingUpdater: true, updaterDelegate: sparkleUpdaterDelegate, userDriverDelegate: nil)
         SoftwareUpdateStore.updater = updaterController.updater
-
-        // Initialize the settings window controller with the updater controller
-        SettingsWindowController.shared.setUpdaterController(updaterController)
     }
 
     var body: some Scene {
-        MenuBarExtra("boring.notch", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
-            Button("Settings") {
-                DispatchQueue.main.async {
-                    SettingsWindowController.shared.showWindow()
-                }
-            }
-            .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            CheckForUpdatesView(updater: updaterController.updater)
-            Divider()
-            Button("Restart Boring Notch") {
-                ApplicationRelauncher.restart()
-            }
-            Button("Quit", role: .destructive) {
-                NSApplication.shared.terminate(self)
-            }
-            .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
+        // No menu bar icon — notch-only background app (like other status utilities).
+        MenuBarExtra(isInserted: .constant(false)) {
+            EmptyView()
+        } label: {
+            EmptyView()
         }
+    }
+}
+
+enum EdgeSpotifyLaunchAtLogin {
+    private static let didConfigureKey = "didConfigureLaunchAtLogin"
+
+    /// Enable once on first run so the app comes back after reboot.
+    static func enableOnFirstLaunchIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: didConfigureKey) else { return }
+        UserDefaults.standard.set(true, forKey: didConfigureKey)
+        LaunchAtLogin.isEnabled = true
     }
 }
 
@@ -293,6 +290,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        EdgeSpotifyLaunchAtLogin.enableOnFirstLaunchIfNeeded()
 
         NotificationCenter.default.addObserver(
             self,
@@ -615,10 +613,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 //                        NSApp.setActivationPolicy(.accessory)
                         window.close()
                         NSApp.deactivate()
-                    },
-                    onOpenSettings: {
-                        window.close()
-                        SettingsWindowController.shared.showWindow()
                     }
                 ))
             window.isRestorable = false
