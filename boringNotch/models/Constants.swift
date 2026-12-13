@@ -235,6 +235,8 @@ extension Defaults.Keys {
     static let mirrorCameraID = Key<String?>("mirrorCameraID", default: nil)
     static let settingsIconInNotch = Key<Bool>("settingsIconInNotch", default: false)
     static let lightingEffect = Key<Bool>("lightingEffect", default: true)
+    // Edge Spotify: Spotify Web API app client ID for the playlist picker
+    static let spotifyClientID = Key<String>("spotifyClientID", default: "")
     static let enableShadow = Key<Bool>("enableShadow", default: true)
     static let cornerRadiusScaling = Key<Bool>("cornerRadiusScaling", default: true)
 

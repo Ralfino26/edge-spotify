@@ -17,21 +17,67 @@ struct MusicPlayerView: View {
     let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
+    @State private var showingPlaylists = false
+    @State private var isHovering = false
 
     var body: some View {
         HStack {
-            AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace).frame(width: 120).padding(.all, 5 * (vm.notchSize.height / 190))
-            MusicControlsView(horizontalMediaGestureFeedback: horizontalMediaGestureFeedback)
-                .drawingGroup()
-                .compositingGroup()
+            AlbumArtView(
+                vm: vm,
+                albumArtNamespace: albumArtNamespace,
+                onTap: { togglePlaylists() }
+            )
+            .frame(width: 120)
+            .padding(.all, 5 * (vm.notchSize.height / 190))
+
+            ZStack {
+                if showingPlaylists {
+                    PlaylistPickerView(onPicked: { setPlaylists(false) })
+                        .transition(.asymmetric(
+                            insertion: .move(edge: .trailing).combined(with: .opacity),
+                            removal: .opacity
+                        ))
+                } else {
+                    MusicControlsView(horizontalMediaGestureFeedback: horizontalMediaGestureFeedback)
+                        .drawingGroup()
+                        .compositingGroup()
+                        .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .contentShape(Rectangle())
         .onHover { hovering in
-            isHoveringMusicArea = hovering
+            isHovering = hovering
+            updateMediaGestureArea()
+        }
+        .onChange(of: vm.notchState) { _, state in
+            if state == .closed { setPlaylists(false, animated: false) }
         }
         .onDisappear {
+            showingPlaylists = false
+            vm.isShowingPlaylists = false
             isHoveringMusicArea = false
         }
+    }
+
+    private func togglePlaylists() {
+        setPlaylists(!showingPlaylists)
+    }
+
+    private func setPlaylists(_ show: Bool, animated: Bool = true) {
+        if animated {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { showingPlaylists = show }
+        } else {
+            showingPlaylists = show
+        }
+        vm.isShowingPlaylists = show
+        updateMediaGestureArea()
+    }
+
+    /// Horizontal swipe-to-skip stays off while the playlist list is open.
+    private func updateMediaGestureArea() {
+        isHoveringMusicArea = isHovering && !showingPlaylists
     }
 }
 
@@ -39,6 +85,7 @@ struct AlbumArtView: View {
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var vm: BoringViewModel
     let albumArtNamespace: Namespace.ID
+    var onTap: () -> Void = {}
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -66,7 +113,7 @@ struct AlbumArtView: View {
     private var albumArtButton: some View {
         ZStack {
             Button {
-                musicManager.openMusicApp()
+                onTap()
             } label: {
                 ZStack(alignment:.bottomTrailing) {
                     albumArtImage
@@ -74,6 +121,16 @@ struct AlbumArtView: View {
                 }
             }
             .buttonStyle(PlainButtonStyle())
+            .help("Click for playlists · right-click for more")
+            .contextMenu {
+                Button("Open Spotify") { musicManager.openMusicApp() }
+                if SpotifyAuth.shared.isLoggedIn {
+                    Button("Disconnect Spotify Account") { SpotifyPlaylistStore.shared.disconnect() }
+                }
+                if !Defaults[.spotifyClientID].isEmpty {
+                    Button("Reset Spotify Client ID") { SpotifyPlaylistStore.shared.resetSetup() }
+                }
+            }
             .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
             
             albumArtDarkOverlay

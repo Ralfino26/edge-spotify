@@ -17,6 +17,8 @@ class BoringViewModel: NSObject, ObservableObject {
     let animation: Animation?
 
     @Published private(set) var notchState: NotchState = .closed
+    /// Edge Spotify: the playlist list is open, so vertical scrolling belongs to it.
+    @Published var isShowingPlaylists: Bool = false
 
     @Published var dragDetectorTargeting: Bool = false
     @Published var generalDropTargeting: Bool = false

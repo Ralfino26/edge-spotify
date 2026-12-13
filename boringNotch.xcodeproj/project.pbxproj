@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00200BB7725FB9E9943FE78D /* PlaylistPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2283525394319E1FC2CA8F2D /* PlaylistPickerView.swift */; };
+		902AFA082142A475EF93570E /* SpotifyPlaylistStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49AB8E9287980ACDE775DEC /* SpotifyPlaylistStore.swift */; };
+		D7F4457FB6AAE6EBDFDD9E6E /* SpotifyAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA687626139C373370D0B6F /* SpotifyAuth.swift */; };
 		111BE9952ECF2DF40079DD4E /* DragDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111BE9942ECF2DEF0079DD4E /* DragDetector.swift */; };
 		111BEA512ECFBF7F0079DD4E /* MacroVisionKit in Frameworks */ = {isa = PBXBuildFile; productRef = 111BEA502ECFBF7F0079DD4E /* MacroVisionKit */; };
 		111BEA5F2ED07A340079DD4E /* MacroVisionKit in Frameworks */ = {isa = PBXBuildFile; productRef = 111BEA5E2ED07A340079DD4E /* MacroVisionKit */; };
@@ -124,6 +127,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2283525394319E1FC2CA8F2D /* PlaylistPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistPickerView.swift; sourceTree = "<group>"; };
+		A49AB8E9287980ACDE775DEC /* SpotifyPlaylistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyPlaylistStore.swift; sourceTree = "<group>"; };
+		6DA687626139C373370D0B6F /* SpotifyAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyAuth.swift; sourceTree = "<group>"; };
 		1100290B2E847E2800035A57 /* NSItemProvider+LoadHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSItemProvider+LoadHelpers.swift"; sourceTree = "<group>"; };
 		111BE9942ECF2DEF0079DD4E /* DragDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragDetector.swift; sourceTree = "<group>"; };
 		111BEA602ED09B1B0079DD4E /* NSScreen+UUID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSScreen+UUID.swift"; sourceTree = "<group>"; };
@@ -418,6 +424,8 @@
 				11D58EA12E760AE100FA8377 /* ImageService.swift */,
 				112FB7342CCF16F70015238C /* NotchSpaceManager.swift */,
 				147163992C5D35FF0068B555 /* MusicManager.swift */,
+				A49AB8E9287980ACDE775DEC /* SpotifyPlaylistStore.swift */,
+				6DA687626139C373370D0B6F /* SpotifyAuth.swift */,
 				F1F2A0A200000000000000F2 /* AudioCaptureManager.swift */,
 			);
 			path = managers;
@@ -587,6 +595,7 @@
 			isa = PBXGroup;
 			children = (
 				147163972C5D35B70068B555 /* MusicVisualizer.swift */,
+				2283525394319E1FC2CA8F2D /* PlaylistPickerView.swift */,
 			);
 			path = Music;
 			sourceTree = "<group>";
@@ -742,6 +751,7 @@
 				1100290C2E847E2800035A57 /* NSItemProvider+LoadHelpers.swift in Sources */,
 				5955950D2E900ED800C66711 /* ApplicationRelauncher.swift in Sources */,
 				147163982C5D35B70068B555 /* MusicVisualizer.swift in Sources */,
+				00200BB7725FB9E9943FE78D /* PlaylistPickerView.swift in Sources */,
 				11CC44A22CEE614100C7244B /* BoringViewCoordinator.swift in Sources */,
 				B186543C2C6F49AE000B926A /* ShortcutConstants.swift in Sources */,
 				11A45C792E34E63100CEB175 /* MediaChecker.swift in Sources */,
@@ -763,6 +773,8 @@
 				1160F8D82DD98230006FBB94 /* NotchShape.swift in Sources */,
 				14C08BC12C8E03AD000F8AA0 /* NSImage+Extensions.swift in Sources */,
 				1471639A2C5D35FF0068B555 /* MusicManager.swift in Sources */,
+				902AFA082142A475EF93570E /* SpotifyPlaylistStore.swift in Sources */,
+				D7F4457FB6AAE6EBDFDD9E6E /* SpotifyAuth.swift in Sources */,
 				F1F2A0A100000000000000F1 /* AudioCaptureManager.swift in Sources */,
 				B1B112932C6A577E00093D8F /* MouseTracker.swift in Sources */,
 				B1C448962C9712C4001F0858 /* ActionBar.swift in Sources */,
