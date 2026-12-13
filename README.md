@@ -1,52 +1,93 @@
-# Edge Spotify
+<div align="center">
+  <img src="boringNotch/Assets.xcassets/AppIcon.appiconset/notch-stage-icon2%2013.png" width="96" alt="Edge Spotify icon">
 
-A minimal macOS notch app for Spotify / system Now Playing.
+  # Edge Spotify
 
-Fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch) — same notch chrome and music live-activity, stripped to music only.
+  *Spotify in your MacBook notch. Hover to control it, click the cover to switch playlists.*
 
-Hover the **notch** to open the player. Control Spotify or whatever is in system Now Playing. No Dock icon, no menu bar icon — just the notch.
+  ![macOS](https://img.shields.io/badge/macOS-14%2B-black?style=flat-square&logo=apple)
+  ![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138?style=flat-square&logo=swift&logoColor=white)
+  [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)](LICENSE)
 
-## Requirements
+  [Features](#features) • [Getting started](#getting-started) • [Usage](#usage) • [Playlists](#playlists) • [How it works](#how-it-works)
 
-- macOS 14+
-- Xcode (`xcode-select --install` is not enough; full Xcode is required)
+</div>
 
-## Run
+![Edge Spotify demo](assets/demo.gif)
+
+Edge Spotify is a minimal macOS notch app for Spotify and anything else in system Now Playing. It is a fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch), keeping its notch chrome and music live activity and stripping everything else. No Dock icon, no menu bar icon: just the notch.
+
+## Features
+
+- **Notch player**: hover the notch for artwork, title, artist, a scrubbable progress bar and playback controls.
+- **Playlist picker**: click the album cover to scroll through your Spotify playlists and start one on shuffle with a single click, without Spotify coming to the front.
+- **Swipe to close**: swipe up on the open notch to close it.
+- **Now Playing support**: also works with Apple Music and other apps that report to system Now Playing.
+- **Starts at login**: registers itself as a login item on first launch.
+
+## Getting started
+
+### Requirements
+
+- macOS 14 or later (built for MacBooks with a notch)
+- Full [Xcode](https://developer.apple.com/xcode/) (the Command Line Tools alone are not enough)
+- The Spotify desktop app
+- Spotify Premium, for the playlist picker only (see [Playlists](#playlists))
+
+### Build and install
 
 ```bash
+git clone https://github.com/Ralfino26/edge-spotify.git
+cd edge-spotify
 ./Scripts/run.sh
 ```
 
-Build only:
+`run.sh` builds a Release version, installs it to `/Applications/EdgeSpotify.app` (replacing any running copy) and launches it.
+
+To build without installing:
 
 ```bash
 ./Scripts/build.sh
 open .build/EdgeSpotify.app
 ```
 
-For a stable login item, install somewhere lasting (recommended — `./Scripts/run.sh` does this):
+> [!NOTE]
+> Run Edge Spotify from `/Applications`, not from `.build`, so the login item keeps working after a reboot.
 
-```bash
-./Scripts/build.sh
-cp -R .build/EdgeSpotify.app /Applications/
-open /Applications/EdgeSpotify.app
-```
+## Usage
 
-## Use
+1. Play something in Spotify (or another app that reports Now Playing).
+2. Hover the MacBook notch to open the player.
+3. Click the album cover to open your playlists. Right-click it to open Spotify, disconnect your Spotify account or reset the client ID.
 
-1. Play music in Spotify (or another app that reports Now Playing)
-2. Hover the MacBook notch to open the player
+Manage starting at login under **System Settings → General → Login Items** (EdgeSpotify).
 
-### Open at Login
+## Playlists
 
-On first launch, Edge Spotify registers itself to start when you log in.
+The playlist list and playback use the Spotify Web API, so the picker needs a one-time setup with your own Spotify developer app.
 
-Manage it under **System Settings → General → Login Items** (EdgeSpotify).
+1. Create an app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard).
+2. Add this redirect URI exactly, select **Web API** and save:
+   ```
+   http://127.0.0.1:43821/callback
+   ```
+3. Copy the app's **Client ID**.
+4. In the notch, click the album cover, then **Paste Client ID** → **Connect Spotify**, and approve in the browser.
 
-## Stack
+> [!IMPORTANT]
+> Spotify requires Premium on the account that owns a Development Mode app, and only accepts `127.0.0.1` (not `localhost`) for local redirect URIs. A mismatch shows up as `redirect_uri: Not matching configuration`.
 
-Native Swift + SwiftUI (Boring Notch fork) + `mediaremote-adapter` for system Now Playing.
+> [!TIP]
+> Playlists appear in the order Spotify's API returns them, which normally follows your library. The list refreshes in the background when you open it, at most every five minutes.
 
-## License
+## How it works
 
-GPL-3.0 (upstream Boring Notch)
+| Part | What it does |
+| --- | --- |
+| [`SpotifyController`](boringNotch/MediaControllers/SpotifyController.swift) | Reads the current track and sends play, pause, skip and seek to the Spotify app through AppleScript. |
+| [`NowPlayingController`](boringNotch/MediaControllers/NowPlayingController.swift) | Reads system Now Playing through the bundled [`mediaremote-adapter`](mediaremote-adapter/). |
+| [`SpotifyAuth`](boringNotch/managers/SpotifyAuth.swift) | Spotify login with Authorization Code + PKCE. The browser redirects to a one-shot listener on `127.0.0.1:43821`; the refresh token is stored in your Keychain. |
+| [`SpotifyPlaylistStore`](boringNotch/managers/SpotifyPlaylistStore.swift) | Fetches and caches your playlists, and starts one on this Mac's Spotify device through the Web API so Spotify stays in the background. |
+| [`PlaylistPickerView`](boringNotch/components/Music/PlaylistPickerView.swift) | The scrolling playlist list next to the album cover. |
+
+Playlists are cached in `~/Library/Containers/com.byralf.edgespotify/Data/Library/Application Support/EdgeSpotify/`. No data leaves your Mac except the calls to Spotify.
