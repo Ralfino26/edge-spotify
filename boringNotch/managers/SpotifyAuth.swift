@@ -42,12 +42,14 @@ final class SpotifyAuth {
 
     static let redirectPort: UInt16 = 43821
     static let redirectURI = "http://127.0.0.1:43821/callback"
-    /// Playlists to list them, playback scopes to start one without bringing Spotify forward.
+    /// Playlists to list them, playback scopes to start one without bringing Spotify forward,
+    /// recently played to put the most recent ones on top.
     static let requiredScopes = [
         "playlist-read-private",
         "playlist-read-collaborative",
         "user-read-playback-state",
         "user-modify-playback-state",
+        "user-read-recently-played",
     ]
     private var scopes: String { Self.requiredScopes.joined(separator: " ") }
     private let grantedScopesKey = "spotifyGrantedScopes"

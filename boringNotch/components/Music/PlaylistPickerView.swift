@@ -3,7 +3,8 @@
 //  boringNotch
 //
 //  Edge Spotify: scrollable list of the user's Spotify playlists, shown next to
-//  the album cover. Tapping a playlist starts it immediately.
+//  the album cover. Tapping a playlist starts it immediately. Mixes pinned from a
+//  copied Spotify link sit at the top; right-click one to unpin it.
 //
 
 import AppKit
@@ -15,6 +16,13 @@ struct PlaylistPickerView: View {
 
     @State private var pressedID: String?
     @State private var clipboardHint: String?
+    @State private var pinMessage: PinMessage?
+    @State private var isPinning = false
+
+    private struct PinMessage: Equatable {
+        let text: String
+        let isError: Bool
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -40,6 +48,11 @@ struct PlaylistPickerView: View {
                 ProgressView().controlSize(.mini)
             }
             Spacer()
+            if store.state == .loaded || store.state == .loading {
+                iconButton("pin", action: pinFromClipboard)
+                    .help("Pin a mix: copy its link in Spotify (Share → Copy link), then click here")
+                    .disabled(isPinning)
+            }
             iconButton("xmark", action: onPicked)
         }
     }
@@ -60,7 +73,7 @@ struct PlaylistPickerView: View {
         case .needsReconnect:
             message(
                 icon: "arrow.triangle.2.circlepath",
-                text: "Reconnect once so playlists can start without opening Spotify.",
+                text: "Reconnect once so your most recently played playlists show on top.",
                 button: "Reconnect Spotify"
             ) { store.connect() }
         case .loggingIn:
@@ -78,7 +91,7 @@ struct PlaylistPickerView: View {
                 store.refresh()
             }
         default:
-            if store.playlists.isEmpty {
+            if store.playlists.isEmpty && store.pinned.isEmpty {
                 message(icon: "music.note.list", text: "No playlists found.", button: "Refresh") {
                     store.refresh()
                 }
@@ -140,6 +153,15 @@ struct PlaylistPickerView: View {
 
     private var playlistList: some View {
         VStack(alignment: .leading, spacing: 4) {
+            if let pinMessage {
+                HStack(spacing: 4) {
+                    Image(systemName: pinMessage.isError ? "info.circle.fill" : "pin.fill")
+                    Text(pinMessage.text).lineLimit(2)
+                }
+                .font(.caption2)
+                .foregroundStyle(pinMessage.isError ? .orange : .green)
+                .transition(.opacity)
+            }
             if let error = store.playError {
                 HStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -156,10 +178,16 @@ struct PlaylistPickerView: View {
     private var playlistScroll: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: 2) {
-                ForEach(store.playlists) { playlist in
-                    PlaylistRow(playlist: playlist, isPressed: pressedID == playlist.id)
+                ForEach(store.sortedPlaylists) { playlist in
+                    let pinned = store.isPinned(playlist)
+                    PlaylistRow(playlist: playlist, isPressed: pressedID == playlist.id, isPinned: pinned)
                         .contentShape(Rectangle())
                         .onTapGesture { play(playlist) }
+                        .contextMenu {
+                            if pinned {
+                                Button("Unpin \(playlist.name)") { store.unpin(playlist) }
+                            }
+                        }
                 }
             }
             .scrollTargetLayout()
@@ -176,6 +204,28 @@ struct PlaylistPickerView: View {
                 startPoint: .top, endPoint: .bottom
             )
         )
+    }
+
+    private func pinFromClipboard() {
+        isPinning = true
+        Task {
+            let result = await store.pinFromClipboard()
+            isPinning = false
+            let message: PinMessage
+            switch result {
+            case .pinned(let name):
+                message = PinMessage(text: "Pinned \(name)", isError: false)
+            case .alreadyPinned(let name):
+                message = PinMessage(text: "\(name) is already pinned", isError: true)
+            case .noLink:
+                message = PinMessage(text: "Copy a playlist or mix link in Spotify first (Share → Copy link)", isError: true)
+            }
+            withAnimation(.easeOut(duration: 0.15)) { pinMessage = message }
+            try? await Task.sleep(for: .seconds(4))
+            if pinMessage == message {
+                withAnimation(.easeOut(duration: 0.15)) { pinMessage = nil }
+            }
+        }
     }
 
     private func play(_ playlist: SpotifyPlaylist) {
@@ -221,16 +271,24 @@ struct PlaylistPickerView: View {
 private struct PlaylistRow: View {
     let playlist: SpotifyPlaylist
     let isPressed: Bool
+    var isPinned = false
     @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 8) {
             cover
             VStack(alignment: .leading, spacing: 1) {
-                Text(playlist.name)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+                HStack(spacing: 3) {
+                    if isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(Color(red: 0.12, green: 0.84, blue: 0.38))
+                    }
+                    Text(playlist.name)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
                 Text(subtitle)
                     .font(.system(size: 10))
                     .foregroundStyle(.gray)
@@ -254,6 +312,7 @@ private struct PlaylistRow: View {
     }
 
     private var subtitle: String {
+        if isPinned { return "Pinned · Spotify" }
         var parts: [String] = []
         if let count = playlist.trackCount { parts.append("\(count) songs") }
         if !playlist.owner.isEmpty { parts.append(playlist.owner) }

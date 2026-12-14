@@ -20,7 +20,7 @@ Edge Spotify is a minimal macOS notch app for Spotify and anything else in syste
 ## Features
 
 - **Notch player**: hover the notch for artwork, title, artist, a scrubbable progress bar and playback controls.
-- **Playlist picker**: click the album cover to scroll through your Spotify playlists and start one on shuffle with a single click, without Spotify coming to the front.
+- **Playlist picker**: click the album cover to scroll through your Spotify playlists and start one on shuffle with a single click, without Spotify coming to the front. Most recently played comes first, and Spotify's own mixes can be pinned by link.
 - **Swipe to close**: swipe up on the open notch to close it.
 - **Now Playing support**: also works with Apple Music and other apps that report to system Now Playing.
 - **Starts at login**: registers itself as a login item on first launch.
@@ -77,8 +77,21 @@ The playlist list and playback use the Spotify Web API, so the picker needs a on
 > [!IMPORTANT]
 > Spotify requires Premium on the account that owns a Development Mode app, and only accepts `127.0.0.1` (not `localhost`) for local redirect URIs. A mismatch shows up as `redirect_uri: Not matching configuration`.
 
+### Mixes
+
+Spotify doesn't give personal developer apps its own playlists (Daily Mix, Discover Weekly, Release Radar, other mixes), so they don't show up in the list by themselves. Pin them instead:
+
+1. In Spotify, open the mix and choose **Share → Copy link**.
+2. Open the playlist picker and click the pin button.
+
+Pinned mixes stay at the top of the list, with their name and cover from Spotify's public link preview. Right-click one to unpin it. If the Web API won't start a mix, Edge Spotify plays it through the Spotify app instead.
+
+### Order
+
+The most recently played playlists and mixes come first: anything started from the notch moves to the top right away, and what you play in Spotify itself is picked up from your recently played and current playback each time you open the list. Spotify only keeps your last 50 songs, so Edge Spotify remembers when each playlist last played. Playlists you haven't played yet follow in your library's order.
+
 > [!TIP]
-> Playlists appear in the order Spotify's API returns them, which normally follows your library. The list refreshes in the background when you open it, at most every five minutes.
+> The playlists themselves refresh in the background when you open the list, at most every five minutes. If you connected before this ordering was added, click **Reconnect Spotify** once to grant access to your recently played.
 
 ## How it works
 
@@ -87,7 +100,7 @@ The playlist list and playback use the Spotify Web API, so the picker needs a on
 | [`SpotifyController`](boringNotch/MediaControllers/SpotifyController.swift) | Reads the current track and sends play, pause, skip and seek to the Spotify app through AppleScript. |
 | [`NowPlayingController`](boringNotch/MediaControllers/NowPlayingController.swift) | Reads system Now Playing through the bundled [`mediaremote-adapter`](mediaremote-adapter/). |
 | [`SpotifyAuth`](boringNotch/managers/SpotifyAuth.swift) | Spotify login with Authorization Code + PKCE. The browser redirects to a one-shot listener on `127.0.0.1:43821`; the refresh token is stored in your Keychain. |
-| [`SpotifyPlaylistStore`](boringNotch/managers/SpotifyPlaylistStore.swift) | Fetches and caches your playlists, and starts one on this Mac's Spotify device through the Web API so Spotify stays in the background. |
+| [`SpotifyPlaylistStore`](boringNotch/managers/SpotifyPlaylistStore.swift) | Fetches and caches your playlists, keeps pinned mixes and the recently played order, and starts a playlist on this Mac's Spotify device through the Web API so Spotify stays in the background. |
 | [`PlaylistPickerView`](boringNotch/components/Music/PlaylistPickerView.swift) | The scrolling playlist list next to the album cover. |
 
 Playlists are cached in `~/Library/Containers/com.byralf.edgespotify/Data/Library/Application Support/EdgeSpotify/`. No data leaves your Mac except the calls to Spotify.
